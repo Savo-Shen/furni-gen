@@ -4,7 +4,10 @@ from pathlib import Path
 class ResourceManager:
     def __init__(self, base_dir="res"):
         self.base_dir = Path(__file__).resolve().parent.parent.parent / base_dir
-        
+
+        self.history_images = []
+        self.resource_furnitures = []
+
         self.selected_images = []  # 存储用户选择的图片路径列表
 
     def get_history_images(self):
@@ -28,6 +31,7 @@ class ResourceManager:
                     "other": "示例要求",
                     "timestamp": "test-timestamp"
                 })
+        self.history_images = history_images
         return history_images
     
     def get_resource_categories(self):
@@ -43,7 +47,7 @@ class ResourceManager:
             folder_path = os.path.join(imgs_dir, folder_name)
             
             if os.path.isdir(folder_path):
-                products = []
+                furnitures = []
                 # 这里的 folder_name 既是名字，也可以作为分类的 ID
                 category_id = f"cat_{folder_name}" 
                 
@@ -58,7 +62,7 @@ class ResourceManager:
                             # 产品 ID 保持唯一
                             product_id = f"prod_{folder_name}_{file_stem}"
 
-                            products.append({
+                            furnitures.append({
                                 "id": product_id,
                                 "name": file_stem,
                                 "categoryId": category_id, # 👈 增加反向引用，方便前端查找
@@ -66,10 +70,12 @@ class ResourceManager:
                                 "image": web_path
                             })
 
+                            self.resource_furnitures.append(furnitures[-1])  # 将家具添加到总列表中
+
                 categories.append({
                     "id": category_id, # 👈 显式增加 ID，解决前端 Key 报错
                     "name": folder_name,
-                    "products": products
+                    "furnitures": furnitures
                 })
 
         return categories
