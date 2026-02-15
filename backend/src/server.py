@@ -43,37 +43,31 @@ async def root():
 @app.post("/api/generate/live_photo")
 async def generate_live_photo(data: dict):
 
-    # imagePaths = data.get("imagePaths")
-    # configs = data.get("configs")
+    selectedImages = data["selectedImages"]
+    selectedOptions = data["selectedOptions"]
+
+    selectedImagesUrls = []
+    id_to_image = {item['id']: item['image'] for item in resourceManager.resource_furnitures}
+
+    for imgId in selectedImages:
+        if imgId in id_to_image:
+            selectedImagesUrls.append('res/' + id_to_image.get(imgId))
 
     print("Received live photo generation request:")
-    # print(f"Image Paths: {imagePaths}")
-    # print(f"Configs: {configs}")
+    print(f"Image Paths: {selectedImagesUrls}")
+    print(f"selectedOptions: {selectedOptions}")
 
-    # try:
-    #     result_url = imageGenerator.build_live_photo(imagePaths, configs)
-    #     return {"image_url": config.base_url + result_url}
-    # except ValueError as e:
-    #     return {"error": str(e)}
+    if not selectedImagesUrls or not selectedOptions:
+        return {"error": "图片路径和选项不能为空"}
 
-    return {"image_url": config.base_url + "history/20260212_002045.png"}
-
-# @app.post("/generate")
-# async def generate_image(data: dict):
-
-#     style = data.get("style")
-#     view = data.get("view")
-#     annotations = data.get("annotations")
-
-#     print("Received generation request:")
-#     print(f"Style: {style}")
-#     print(f"View: {view}")
-#     print(f"Annotations: {annotations}")
-
-#     # 这里你可以添加调用 AI 图像生成模型的逻辑
-#     # 目前只是返回一个示例 URL
-    
-#     return {"image_url": "https://design.gemcoder.com/staticResource/systemDefaultImages/720x480.png"}
+    try:
+        result_url, usedTime = imageGenerator.build_live_photo(selectedImagesUrls, selectedOptions)
+        return {
+            "image_url": config.base_url + result_url,
+            "used_time": usedTime
+        }
+    except ValueError as e:
+        return {"error": str(e)}
 
 @app.get("/api/design_options")
 async def get_design_options():
