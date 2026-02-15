@@ -8,7 +8,8 @@ def timer(label="执行任务"):
             start = time.perf_counter()
             result = func(*args, **kwargs)
             end = time.perf_counter()
-            print(f"[{label}] {func.__name__} 耗时: {end - start:.2f}s")
-            return result
+            usedTime = end - start
+            print(f"[{label}] {func.__name__} 耗时: {usedTime:.2f}s")
+            return result, usedTime
         return wrapper
     return decorator
