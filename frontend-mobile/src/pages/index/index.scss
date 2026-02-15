@@ -33,7 +33,7 @@
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 20px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
 }
 
 .section-title {
@@ -75,32 +75,39 @@
 .category-section {
   margin-bottom: 20px;
 }
+
+.furniture-img {
+  width: 100%;
+  height: 80px;
+  border-radius: 8px;
+  transition: transform 0.2s ease;
+  object-fit: cover;
+}
+
 /* 1. 基础卡片样式 */
 .furniture-card {
   width: 100px;
   background-color: #fafafa;
-  border-radius: 12px; // 圆角大一点更现代
+  border-radius: 12px;
   padding: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   cursor: pointer;
-  position: relative; // 为绝对定位的标识做准备
-  border: 2px solid transparent; // 预留边框，防止选中时闪烁抖动
-  transition: all 0.2s ease; // 增加平滑过渡
+  position: relative;
+  border: 2px solid transparent;
+  transition: all 0.2s ease;
 
   /* 2. 选中状态样式 */
   &.selected {
-    border-color: #337ab7; // 变为你的主题蓝色
-    background-color: #eef6ff; // 浅蓝色背景
-    
-    // 让图片也有一点变化，提示被选中
+    border-color: #337ab7;
+    background-color: #eef6ff;
+
     .furniture-img {
       transform: scale(0.95);
       filter: brightness(0.9);
     }
 
-    // 进阶：可以在右上角加一个伪元素打钩符号
     &::after {
       content: '✓';
       position: absolute;
@@ -119,14 +126,6 @@
       z-index: 10;
     }
   }
-}
-
-.furniture-img {
-  width: 100%;
-  height: 80px; // 建议给个固定高度，防止布局崩坏
-  border-radius: 8px;
-  transition: transform 0.2s ease;
-  object-fit: cover; // 确保图片不变形
 }
 
 .furniture-grid {

@@ -15,6 +15,7 @@ $BackendPidFile = Join-Path $RunDir "backend.pid"
 $FrontendPidFile = Join-Path $RunDir "frontend.pid"
 $BackendLogFile = Join-Path $RunDir "backend.log"
 $FrontendLogFile = Join-Path $RunDir "frontend.log"
+$BackendPort = 8000
 
 New-Item -ItemType Directory -Path $RunDir -Force | Out-Null
 
@@ -101,6 +102,28 @@ function Stop-One {
   Write-Output "$Name stopped"
 }
 
+function Stop-ByPort {
+  param([int]$Port)
+
+  $lines = netstat -ano -p tcp | Select-String -Pattern "LISTENING"
+  $pids = @()
+
+  foreach ($line in $lines) {
+    $parts = ($line.ToString() -split "\s+") | Where-Object { $_ -ne "" }
+    if ($parts.Count -lt 5) { continue }
+    $localAddr = $parts[1]
+    $pidValue = $parts[4]
+    if ($localAddr -match ":$Port$" -and $pidValue -match "^\d+$") {
+      $pids += [int]$pidValue
+    }
+  }
+
+  $pids = $pids | Select-Object -Unique
+  foreach ($pidItem in $pids) {
+    Stop-Process -Id $pidItem -Force -ErrorAction SilentlyContinue
+  }
+}
+
 function Status-One {
   param(
     [string]$Name,
@@ -124,6 +147,7 @@ switch ($Command) {
   "stop" {
     Stop-One -Name "frontend-mobile" -PidFile $FrontendPidFile
     Stop-One -Name "backend" -PidFile $BackendPidFile
+    Stop-ByPort -Port $BackendPort
   }
   "restart" {
     & $PSCommandPath stop

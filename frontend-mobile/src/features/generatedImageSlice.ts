@@ -38,13 +38,9 @@ export const generatedImageSlice = createSlice({
       })
       .addCase(generateImage.fulfilled, (state, action) => {
         state.status = 'succeeded'
-        if (action.payload.error) {
-          state.status = 'failed'
-          state.error = action.payload.error
-        } else {
-          state.imageUrl = action.payload.image_url
-          state.usedTime = action.payload.used_time
-        }
+        state.error = null
+        state.imageUrl = action.payload.image_url
+        state.usedTime = action.payload.used_time
       })
       .addCase(generateImage.rejected, (state, action) => {
         state.status = 'failed'

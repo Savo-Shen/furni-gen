@@ -35,6 +35,13 @@ uv sync
 - `DASHSCOPE_URL`
 - `model`
 
+建议先复制示例文件再填写：
+
+```bash
+cd backend
+cp .env.example .env
+```
+
 ## 5. 启动方式
 
 ### 方式 A：在仓库根目录统一启动（推荐）

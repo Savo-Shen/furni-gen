@@ -12,6 +12,7 @@ set "BACKEND_PID_FILE=%RUN_DIR%\backend.pid"
 set "FRONTEND_PID_FILE=%RUN_DIR%\frontend.pid"
 set "BACKEND_LOG_FILE=%RUN_DIR%\backend.log"
 set "FRONTEND_LOG_FILE=%RUN_DIR%\frontend.log"
+set "BACKEND_PORT=8000"
 
 if not exist "%RUN_DIR%" mkdir "%RUN_DIR%"
 
@@ -114,6 +115,12 @@ if exist "%~2" del /f /q "%~2" >nul 2>nul
 echo %~1 stopped
 goto :eof
 
+:stop_by_port
+for /f "tokens=5" %%P in ('netstat -ano -p tcp ^| findstr /R /C:":%~1 .*LISTENING"') do (
+  taskkill /PID %%P /T /F >nul 2>nul
+)
+goto :eof
+
 :status_one
 call :is_running "%~2"
 if "%RUNNING%"=="1" (
@@ -134,6 +141,7 @@ exit /b 0
 :do_stop
 call :stop_one frontend-mobile "%FRONTEND_PID_FILE%"
 call :stop_one backend "%BACKEND_PID_FILE%"
+call :stop_by_port %BACKEND_PORT%
 exit /b 0
 
 :do_restart

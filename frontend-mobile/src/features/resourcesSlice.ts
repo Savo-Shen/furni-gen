@@ -1,26 +1,26 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
 import { getResources } from '@/api'
-import { BASE_URL } from '@/config';
+import { BASE_URL } from '@/config'
 
 export interface Furniture {
-  id: string;
-  name: string;
-  furnitureID: string;
-  description: string;
-  image: string;
+  id: string
+  name: string
+  categoryId: string
+  description: string
+  image: string
 }
 
 export interface Category {
-  id: string;
-  name: string;
-  furnitures: Furniture[];
+  id: string
+  name: string
+  furnitures: Furniture[]
 }
 
 interface ResourcesState {
-  categories: Category[]; 
-  selectedImages: Furniture[];
-  status: 'idle' | 'loading' | 'succeeded' | 'failed';
-  error: string | null | undefined;
+  categories: Category[]
+  selectedImages: Furniture[]
+  status: 'idle' | 'loading' | 'succeeded' | 'failed'
+  error: string | null | undefined
 }
 
 const initialState: ResourcesState = {
@@ -34,7 +34,7 @@ export const fetchResources = createAsyncThunk(
   'resources/fetchResources',
   async () => {
     const response = await getResources()
-    return response as Category[]
+    return response
   }
 )
 
@@ -43,26 +43,25 @@ export const resourcesSlice = createSlice({
   initialState,
   reducers: {
     resetResources: (state) => {
-      state.categories = [];
-      state.selectedImages = [];
-      state.status = 'idle';
+      state.categories = []
+      state.selectedImages = []
+      state.status = 'idle'
     },
     selectImage: (state, action) => {
-      const { imageId } = action.payload;
-      
+      const { imageId } = action.payload
+
       state.categories.forEach(category => {
         category.furnitures.forEach(furniture => {
           if (furniture.id === imageId) {
-            const index = state.selectedImages.findIndex(img => img.id === imageId);
+            const index = state.selectedImages.findIndex(img => img.id === imageId)
             if (index >= 0) {
-              // 删除从index开始的1个元素，即删除选中的图片
-              state.selectedImages.splice(index, 1);
+              state.selectedImages.splice(index, 1)
             } else {
-              state.selectedImages.push(furniture);
+              state.selectedImages.push(furniture)
             }
           }
-        });
-      });
+        })
+      })
     }
   },
   extraReducers: (builder) => {
@@ -74,9 +73,9 @@ export const resourcesSlice = createSlice({
         state.status = 'succeeded'
         action.payload.forEach(categorys => {
           categorys.furnitures.forEach(furniture => {
-            furniture.image = BASE_URL + furniture.image;
-          });
-        });
+            furniture.image = BASE_URL + furniture.image
+          })
+        })
         state.categories = action.payload
       })
       .addCase(fetchResources.rejected, (state, action) => {
@@ -86,5 +85,5 @@ export const resourcesSlice = createSlice({
   },
 })
 
-export const { resetResources, selectImage } = resourcesSlice.actions;
+export const { resetResources, selectImage } = resourcesSlice.actions
 export default resourcesSlice.reducer

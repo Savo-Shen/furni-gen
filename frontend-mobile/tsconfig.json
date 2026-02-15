@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "es2017",
-    "module": "commonjs",
+    "module": "esnext",
     "removeComments": false,
     "preserveConstEnums": true,
     "experimentalDecorators": true,
@@ -19,15 +19,16 @@
     "typeRoots": [
       "node_modules/@types"
     ],
-    "moduleResolution": "Bundler", // 现代打包工具（Vite/Webpack）的解析模式
+    "moduleResolution": "Bundler",
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
+    "skipLibCheck": true,
     "noEmit": true,
     "paths": {
       "@/*": ["./src/*"],
       "src/*": ["./src/*"]
     },
-    "strict": true,
+    "strict": true
   },
   "include": ["src/**/*", "types/**/*.d.ts", "config/**/*.ts"],
   "exclude": ["node_modules", "dist"],

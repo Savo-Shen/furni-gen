@@ -3,7 +3,7 @@ import { useLoad } from '@tarojs/taro'
 import { useSelector, useDispatch } from 'react-redux'
 import type { RootState, AppDispatch } from '../../store'
 import { fetchDesignOptions, selectDesignOption } from '../../features/designOptionsSlice'
-import { fetchResources, resetResources, selectImage } from '../../features/resourcesSlice'
+import { fetchResources, selectImage } from '../../features/resourcesSlice'
 import { generateImage } from '../../features/generatedImageSlice'
 import './index.scss'
 
@@ -67,23 +67,23 @@ export default function Index() {
                   {
                   options.styles.map((style) => (
                     <Text 
-                    className={`item-value ${selectedOptions.style === style ? 'selected' : ''}`} 
-                    key={style}
-                    onClick={() => {dispatch(selectDesignOption({ style, lighting: selectedOptions.lighting }))}}
+                      className={`item-value ${selectedOptions.style === style ? 'selected' : ''}`} 
+                      key={style}
+                      onClick={() => {dispatch(selectDesignOption({ style, lighting: selectedOptions.lighting }))}}
                     >
                       {style}
                     </Text>
                   ))
                   }
                 </View>                
-                <Text className='item-label'>材质:</Text>
+                <Text className='item-label'>光线:</Text>
                 <View className='options-list'>
                   {
                   options.lighting.map((lighting) => (
                     <Text 
-                    className={`item-value ${selectedOptions.lighting === lighting ? 'selected' : ''}`} 
-                    key={lighting}
-                    onClick={() => {dispatch(selectDesignOption({ style: selectedOptions.style, lighting }))}}
+                      className={`item-value ${selectedOptions.lighting === lighting ? 'selected' : ''}`} 
+                      key={lighting}
+                      onClick={() => {dispatch(selectDesignOption({ style: selectedOptions.style, lighting }))}}
                     >
                       {lighting}
                     </Text>
@@ -111,9 +111,10 @@ export default function Index() {
                       {cat.furnitures.length > 0 ? (
                         cat.furnitures.map(furniture => (
                           <View 
-                          key={furniture.id} 
-                          className={`furniture-card ${selectedImages.some(img => img.id === furniture.id) ? 'selected' : ''}`} 
-                          onClick={() => {dispatch(selectImage({ imageId: furniture.id }))}}>
+                            key={furniture.id} 
+                            className={`furniture-card ${selectedImages.some(img => img.id === furniture.id) ? 'selected' : ''}`} 
+                            onClick={() => {dispatch(selectImage({ imageId: furniture.id }))}}
+                          >
                             <Image src={furniture.image} className='furniture-img' />
                           </View>
                         ))
