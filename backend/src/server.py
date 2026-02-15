@@ -1,60 +1,45 @@
 import logging
 from pathlib import Path
-from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
 
+from src.api.app_setup import configure_app
+from src.api.exception_handlers import register_exception_handlers
+from src.api.logging_setup import configure_logging
+from src.api.responses import success_response
+from src.api.schemas import (
+    DeleteResourceBatchRequest,
+    DeleteResourceRequest,
+    EditHistoryPhotoRequest,
+    GenerateLivePhotoRequest,
+    TaskCreateResponse,
+)
+from src.api.services import ApiServices
 from src.core.config import config
-from src.core.res_manager import ResourceManager
 from src.core.image_gen import ImageGenerator
-
-# 定义允许访问的前端来源
-origins = [
-    "http://localhost:10086",  # 你的 Taro H5 运行地址
-    "http://127.0.0.1:10086",
-    "http://localhost:10089",
-    "http://127.0.0.1:10089",
-    # 如果是小程序预览，通常不需要在这里配 localhost，但配上没坏处
-]
+from src.core.res_manager import ResourceManager
+from src.core.task_manager import TaskManager
 
 resourceManager = ResourceManager()
 imageGenerator = ImageGenerator(config.aspect_ratio, config.resolution)
+taskManager = TaskManager()
+
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 app = FastAPI()
 logger = logging.getLogger(__name__)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,           # 允许跨域的源列表
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
-    allow_credentials=True,          # 允许携带 Cookie
-    allow_methods=["*"],             # 允许所有方法 (GET, POST, 等)
-    allow_headers=["*"],             # 允许所有请求头
+configure_logging()
+configure_app(app, BASE_DIR)
+register_exception_handlers(app, logger)
+
+services = ApiServices(
+    resource_manager=resourceManager,
+    image_generator=imageGenerator,
+    task_manager=taskManager,
+    base_dir=BASE_DIR,
+    fallback_base_url=str(config.base_url),
 )
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-app.mount("/imgs", StaticFiles(directory=str(BASE_DIR / "res" / "imgs")), name="imgs")
-app.mount("/history", StaticFiles(directory=str(BASE_DIR / "res" / "history")), name="history")
-
-
-class SelectedOptions(BaseModel):
-    style: str = Field(min_length=1)
-    lighting: str = Field(min_length=1)
-
-
-class GenerateLivePhotoRequest(BaseModel):
-    selectedImages: list[str] = Field(min_length=1)
-    selectedOptions: SelectedOptions
-
-
-def success_response(data: Any = None, message: str = "ok") -> dict[str, Any]:
-    return {"code": 0, "message": message, "data": data}
 
 
 @app.get("/")
@@ -62,63 +47,56 @@ async def root():
     return success_response({"hello": "world"})
 
 
-@app.exception_handler(HTTPException)
-async def http_exception_handler(_: Request, exc: HTTPException) -> JSONResponse:
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"code": exc.status_code, "message": str(exc.detail), "data": None},
-    )
-
-
-@app.exception_handler(RequestValidationError)
-async def validation_exception_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
-    return JSONResponse(
-        status_code=422,
-        content={
-            "code": 422,
-            "message": "请求参数校验失败",
-            "data": {"errors": exc.errors()},
-        },
-    )
-
-
-@app.exception_handler(Exception)
-async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONResponse:
-    logger.exception("Unhandled server exception: %s", exc)
-    return JSONResponse(
-        status_code=500,
-        content={"code": 500, "message": "服务器内部错误", "data": None},
-    )
-
-
 @app.post("/api/generate/live_photo")
-async def generate_live_photo(data: GenerateLivePhotoRequest):
-    if not resourceManager.resource_furnitures:
-        resourceManager.get_resource_categories()
-
-    selected_images = data.selectedImages
+async def generate_live_photo(data: GenerateLivePhotoRequest, request: Request):
     selected_options = data.selectedOptions.model_dump()
-    selectedImagesUrls = []
-    id_to_image = {item["id"]: item["image"] for item in resourceManager.resource_furnitures}
-
-    for image_id in selected_images:
-        image_path = id_to_image.get(image_id)
-        if image_path:
-            selectedImagesUrls.append("res/" + image_path.lstrip("/"))
-
-    if not selectedImagesUrls:
-        raise HTTPException(status_code=400, detail="未找到有效的参考图片，请先刷新资源后重试")
-
-    logger.info("Received live photo request. images=%s options=%s", selectedImagesUrls, selected_options)
-
     try:
-        result_url, used_time = imageGenerator.build_live_photo(selectedImagesUrls, selected_options)
-        return success_response(
-            data={"image_url": config.base_url + result_url, "used_time": used_time},
-            message="图片生成成功",
-        )
+        payload = services.generate_live_photo(data.selectedImages, selected_options, request)
+        return success_response(data=payload, message="图片生成成功")
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@app.post("/api/generate/edit_history_photo")
+async def edit_history_photo(data: EditHistoryPhotoRequest, request: Request):
+    selected_options = data.selectedOptions.model_dump(exclude_none=True) if data.selectedOptions else {}
+    try:
+        payload = services.edit_history_photo(
+            data.historyImageId,
+            data.selectedImages,
+            selected_options,
+            request,
+        )
+        return success_response(data=payload, message="历史图片编辑成功")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@app.post("/api/task/generate/live_photo")
+async def create_generate_task(data: GenerateLivePhotoRequest, request: Request, background_tasks: BackgroundTasks):
+    payload = data.model_dump()
+    payload["_public_base_url"] = str(request.base_url)
+    task_id = taskManager.create_task("generate", payload)
+    background_tasks.add_task(services.run_generate_task, task_id, payload, logger)
+    return success_response(TaskCreateResponse(task_id=task_id).model_dump(), "任务已创建")
+
+
+@app.post("/api/task/generate/edit_history_photo")
+async def create_edit_task(data: EditHistoryPhotoRequest, request: Request, background_tasks: BackgroundTasks):
+    payload = data.model_dump()
+    payload["selectedOptions"] = data.selectedOptions.model_dump(exclude_none=True) if data.selectedOptions else {}
+    payload["_public_base_url"] = str(request.base_url)
+    task_id = taskManager.create_task("edit", payload)
+    background_tasks.add_task(services.run_edit_task, task_id, payload, logger)
+    return success_response(TaskCreateResponse(task_id=task_id).model_dump(), "任务已创建")
+
+
+@app.get("/api/task/{task_id}")
+async def get_task_status(task_id: str):
+    task = taskManager.get_task(task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    return success_response(task)
 
 
 @app.get("/api/design_options")
@@ -134,3 +112,42 @@ async def get_history():
 @app.get("/api/resource")
 async def get_resource():
     return success_response(resourceManager.get_resource_categories())
+
+
+@app.post("/api/resource/upload")
+async def upload_resource_image(
+    category: str = Form(...),
+    file: UploadFile = File(...),
+):
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="上传文件不能为空")
+
+    try:
+        result = resourceManager.save_uploaded_resource(
+            category_name=category,
+            file_name=file.filename or "upload.png",
+            content=content,
+            content_type=file.content_type,
+        )
+        return success_response(result, message="上传成功")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@app.post("/api/resource/delete")
+async def delete_resource_image(data: DeleteResourceRequest):
+    try:
+        result = resourceManager.delete_resource_image(data.imageId)
+        return success_response(result, message="删除成功")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@app.post("/api/resource/delete_batch")
+async def delete_resource_images(data: DeleteResourceBatchRequest):
+    try:
+        result = resourceManager.delete_resource_images(data.imageIds)
+        return success_response(result, message="批量删除成功")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e

@@ -5,6 +5,7 @@ __pycache__/
 node_modules/
 
 .env
+.network.env
 
 .pytest_cache/
 
@@ -15,3 +16,4 @@ frontend-vue
 backend-flask
 frontend-mobile-learn
 .run
+.uv-cache/

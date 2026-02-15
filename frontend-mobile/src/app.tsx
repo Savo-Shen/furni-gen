@@ -1,6 +1,7 @@
 import { PropsWithChildren } from 'react'
 import { useLaunch } from '@tarojs/taro'
 import { Provider } from 'react-redux'
+import './polyfills/abort-controller'
 import store from './store'
 
 import './app.scss'

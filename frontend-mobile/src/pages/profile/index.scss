@@ -1,0 +1,119 @@
+.profile-page {
+  min-height: 100vh;
+  background: #0f1113;
+  color: #e5e7eb;
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 90px;
+  box-sizing: border-box;
+}
+
+.phone-shell {
+  width: min(100vw, 395px);
+  min-height: calc(100vh - 20px);
+  padding: 14px 10px 20px;
+  box-sizing: border-box;
+  border-radius: 28px;
+  border: 2px solid #2f3338;
+  background: #171a1e;
+}
+
+.card {
+  padding: 14px 12px;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  background: rgb(255 255 255 / 4%);
+  animation: page-fade-up 260ms ease-out both;
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.card:active {
+  transform: scale(0.99);
+  border-color: rgb(212 175 55 / 35%);
+}
+
+.user-card {
+  margin-bottom: 10px;
+}
+
+.user-name {
+  display: block;
+  font-size: 20px;
+  color: #f5f5f5;
+}
+
+.user-desc {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #9da3ad;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.stat-label {
+  display: block;
+  font-size: 11px;
+  color: #9da3ad;
+}
+
+.stat-value {
+  display: block;
+  margin-top: 4px;
+  font-size: 22px;
+  color: #d4af37;
+}
+
+.feature-title {
+  display: block;
+  font-size: 13px;
+  color: #f5f5f5;
+}
+
+.feature-item {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #b2b8c2;
+}
+
+.profile-page.env-mini {
+  display: block;
+  padding: 0 0 calc(74px + env(safe-area-inset-bottom));
+}
+
+.phone-shell.env-mini {
+  width: 100%;
+  min-height: 100vh;
+  border: none;
+  border-radius: 0;
+  padding: 12px 10px 16px;
+  background: #171a1e;
+}
+
+.profile-page.env-mini .user-desc,
+.profile-page.env-mini .stat-label,
+.profile-page.env-mini .feature-item {
+  font-size: 13px;
+}
+
+.profile-page.env-mini .feature-title {
+  font-size: 15px;
+}
+
+@media screen and (width <= 768px) {
+  .profile-page.env-h5 .user-desc,
+  .profile-page.env-h5 .stat-label,
+  .profile-page.env-h5 .feature-item {
+    font-size: 13px;
+  }
+
+  .profile-page.env-h5 .feature-title {
+    font-size: 15px;
+  }
+}

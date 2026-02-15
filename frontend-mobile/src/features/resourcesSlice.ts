@@ -77,6 +77,8 @@ export const resourcesSlice = createSlice({
           })
         })
         state.categories = action.payload
+        const validIds = new Set(action.payload.flatMap(category => category.furnitures.map(f => f.id)))
+        state.selectedImages = state.selectedImages.filter(item => validIds.has(item.id))
       })
       .addCase(fetchResources.rejected, (state, action) => {
         state.status = 'failed'

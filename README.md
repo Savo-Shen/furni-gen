@@ -62,14 +62,38 @@ start.cmd logs
 start.cmd stop
 ```
 
-## 4. 默认地址
+## 4. 统一局域网配置（推荐）
 
-- 后端 API：`http://127.0.0.1:8000`
+根目录新增统一配置文件：`.network.env`（示例：`.network.env.example`）。
+
+你只需要改这一处：
+
+- `LAN_HOST`：当前 Wi-Fi 下你的电脑局域网 IP
+- `BACKEND_PORT`：后端端口
+- `HIDE_200_ACCESS_LOG`：是否隐藏 200 访问日志（`true/false`）
+
+启动脚本会自动把它同步注入：
+
+- 后端：`APP_BASE_URL`、`HIDE_200_ACCESS_LOG`
+- 前端：`TARO_APP_API_BASE_URL`
+
+换 Wi-Fi 后只改 `.network.env` 再 `restart` 即可。
+
+## 5. 默认地址
+
+- 后端 API：`http://127.0.0.1:8000`（本机）/ `http://<你的局域网IP>:8000`（局域网）
 - 前端 H5 开发服务：由 Taro 输出，默认通常在 `http://localhost:10086`
 
-前端接口地址配置在 `frontend-mobile/src/config.ts`，开发环境默认请求 `http://127.0.0.1:8000`。
+前端和后端地址都由根目录 `.network.env` 统一注入（不需要分别改子项目配置）。
 
-## 5. 启动脚本支持的管理命令
+后端启动脚本默认监听 `0.0.0.0`，前端 H5 也会以 `--host 0.0.0.0` 启动，局域网设备可访问。
+
+可用以下命令查看本机局域网 IP：
+
+- macOS / Linux: `ipconfig getifaddr en0`（或 `ifconfig` 查看）
+- Windows: `ipconfig`
+
+## 6. 启动脚本支持的管理命令
 
 - `start`：启动前后端
 - `stop`：停止前后端
@@ -81,7 +105,7 @@ start.cmd stop
 
 日志和 PID 文件都在 `.run/` 目录下。
 
-## 6. 子模块文档
+## 7. 子模块文档
 
 - 后端说明：`backend/README.md`
 - 前端说明：`frontend-mobile/README.md`

@@ -1,0 +1,243 @@
+.resources-page {
+  min-height: 100vh;
+  background: #0f1113;
+  color: #e5e7eb;
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 90px;
+  box-sizing: border-box;
+}
+
+.phone-shell {
+  width: min(100vw, 395px);
+  min-height: calc(100vh - 20px);
+  padding: 14px 10px 20px;
+  box-sizing: border-box;
+  border-radius: 28px;
+  border: 2px solid #2f3338;
+  background: #171a1e;
+}
+
+.head-row {
+  padding: 6px;
+}
+
+.title {
+  display: block;
+  font-size: 20px;
+  color: #f5f5f5;
+}
+
+.sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #9da3ad;
+}
+
+.clear-btn {
+  margin: 6px 0 10px;
+  height: 38px;
+  line-height: 38px;
+  border: 1px solid rgb(212 175 55 / 35%);
+  border-radius: 10px;
+  font-size: 12px;
+  color: #d4af37;
+  background: #22262b;
+}
+
+.mode-row {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 10px;
+}
+
+.mode-btn {
+  height: 36px;
+  line-height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  font-size: 12px;
+  color: #c0c5cd;
+  background: rgb(255 255 255 / 3%);
+}
+
+.mode-btn.active {
+  color: #16181b;
+  background: linear-gradient(135deg, #f0cf66, #d4af37);
+  border: none;
+}
+
+.batch-delete-btn {
+  height: 36px;
+  line-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: none;
+  font-size: 12px;
+  color: #fff;
+  background: #d84f4f;
+}
+
+.panel {
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  background: rgb(255 255 255 / 4%);
+  margin-bottom: 10px;
+  animation: page-fade-up 260ms ease-out both;
+}
+
+.category-title {
+  font-size: 12px;
+  color: #d4af37;
+  margin-bottom: 8px;
+}
+
+.resource-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.resource-card {
+  display: flex;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 3%);
+  min-height: 128px;
+  overflow: hidden;
+  position: relative;
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.resource-card:active {
+  transform: scale(0.985);
+}
+
+.resource-card.selected {
+  border-color: rgb(212 175 55 / 70%);
+}
+
+.resource-card.selected::after {
+  content: '✓';
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: #171a1d;
+  background: #d4af37;
+}
+
+.resource-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.delete-mode-badge {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #fff;
+  background: rgb(20 20 20 / 72%);
+  z-index: 5;
+}
+
+.resource-card.pending-delete {
+  border-color: rgb(216 79 79 / 88%);
+  box-shadow: inset 0 0 0 1px rgb(216 79 79 / 65%);
+}
+
+.add-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  border-color: rgb(212 175 55 / 45%);
+  background: rgb(212 175 55 / 6%);
+}
+
+.add-plus {
+  display: block;
+  font-size: 28px;
+  line-height: 1;
+  color: #d4af37;
+}
+
+.add-text {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #c4a24e;
+}
+
+.resources-page.env-mini {
+  display: block;
+  padding: 0 0 calc(74px + env(safe-area-inset-bottom));
+}
+
+.phone-shell.env-mini {
+  width: 100%;
+  min-height: 100vh;
+  border: none;
+  border-radius: 0;
+  padding: 12px 10px 16px;
+  background: #171a1e;
+}
+
+.resources-page.env-mini .sub {
+  font-size: 13px;
+}
+
+.resources-page.env-mini .clear-btn,
+.resources-page.env-mini .mode-btn,
+.resources-page.env-mini .batch-delete-btn {
+  font-size: 14px;
+}
+
+.resources-page.env-mini .category-title {
+  font-size: 14px;
+}
+
+.resources-page.env-mini .resource-card.selected::after {
+  font-size: 12px;
+}
+
+.resources-page.env-mini .delete-mode-badge {
+  font-size: 12px;
+}
+
+.resources-page.env-mini .add-text {
+  font-size: 13px;
+}
+
+@media screen and (width <= 768px) {
+  .resources-page.env-h5 .sub,
+  .resources-page.env-h5 .add-text {
+    font-size: 13px;
+  }
+
+  .resources-page.env-h5 .clear-btn,
+  .resources-page.env-h5 .mode-btn,
+  .resources-page.env-h5 .batch-delete-btn,
+  .resources-page.env-h5 .category-title {
+    font-size: 14px;
+  }
+}

@@ -42,6 +42,11 @@ cd backend
 cp .env.example .env
 ```
 
+局域网联调时，推荐在仓库根目录使用统一配置文件 `.network.env`（见 `.network.env.example`），启动脚本会自动注入：
+
+- `APP_BASE_URL`
+- `HIDE_200_ACCESS_LOG`
+
 ## 5. 启动方式
 
 ### 方式 A：在仓库根目录统一启动（推荐）
@@ -54,13 +59,14 @@ cp .env.example .env
 
 ```bash
 cd backend
-uv run uvicorn src.server:app --host 127.0.0.1 --port 8000 --reload
+uv run uvicorn src.server:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 启动后访问：
 
-- 服务首页：`http://127.0.0.1:8000/`
-- Swagger 文档：`http://127.0.0.1:8000/docs`
+- 本机：`http://127.0.0.1:8000/`
+- 局域网：`http://<你的局域网IP>:8000/`
+- Swagger：`http://<你的局域网IP>:8000/docs`
 
 ## 6. 主要接口
 
@@ -83,6 +89,6 @@ uv run uvicorn src.server:app --host 127.0.0.1 --port 8000 --reload
 
 ## 7. 常见问题
 
-- 端口被占用：更换 `--port` 并同步修改前端 `frontend-mobile/src/config.ts`
+- 端口被占用：更换 `--port` 并同步修改前端 `TARO_APP_API_BASE_URL`
 - 生成失败：先检查 `backend/.env` 的密钥是否有效，再看后端日志
-- 跨域问题：检查 `backend/src/server.py` 中 `origins` 配置
+- 跨域问题：检查 `backend/src/server.py` 中 CORS 配置

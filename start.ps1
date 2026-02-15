@@ -10,12 +10,32 @@ $RootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RunDir = Join-Path $RootDir ".run"
 $BackendDir = Join-Path $RootDir "backend"
 $FrontendDir = Join-Path $RootDir "frontend-mobile"
+$NetworkEnvFile = Join-Path $RootDir ".network.env"
+
+if (Test-Path $NetworkEnvFile) {
+  Get-Content $NetworkEnvFile | ForEach-Object {
+    $line = $_.Trim()
+    if (-not $line -or $line.StartsWith("#") -or -not $line.Contains("=")) { continue }
+    $pair = $line.Split("=", 2)
+    $name = $pair[0].Trim()
+    $value = $pair[1].Trim()
+    if ($name) {
+      Set-Item -Path "Env:$name" -Value $value
+    }
+  }
+}
 
 $BackendPidFile = Join-Path $RunDir "backend.pid"
 $FrontendPidFile = Join-Path $RunDir "frontend.pid"
 $BackendLogFile = Join-Path $RunDir "backend.log"
 $FrontendLogFile = Join-Path $RunDir "frontend.log"
-$BackendPort = 8000
+$LanHost = if ($env:LAN_HOST) { $env:LAN_HOST } else { "127.0.0.1" }
+$BackendPort = if ($env:BACKEND_PORT) { [int]$env:BACKEND_PORT } else { 8000 }
+$BackendHost = if ($env:BACKEND_HOST) { $env:BACKEND_HOST } else { "0.0.0.0" }
+$Hide200AccessLog = if ($env:HIDE_200_ACCESS_LOG) { $env:HIDE_200_ACCESS_LOG } else { "true" }
+$AppBaseUrl = if ($env:APP_BASE_URL) { $env:APP_BASE_URL } else { "http://$LanHost`:$BackendPort/" }
+$TaroAppApiBaseUrl = if ($env:TARO_APP_API_BASE_URL) { $env:TARO_APP_API_BASE_URL } else { "http://$LanHost`:$BackendPort" }
+$FrontendPorts = @(10086, 10087, 10088, 10089)
 
 New-Item -ItemType Directory -Path $RunDir -Force | Out-Null
 
@@ -39,25 +59,25 @@ function Get-ManagedProcess {
 function Get-BackendLaunchCommand {
   $uv = Get-Command uv -ErrorAction SilentlyContinue
   if ($uv) {
-    return "uv run uvicorn src.server:app --host 127.0.0.1 --port 8000 --reload"
+    return "`$env:APP_BASE_URL='$AppBaseUrl'; `$env:HIDE_200_ACCESS_LOG='$Hide200AccessLog'; uv run uvicorn src.server:app --host $BackendHost --port $BackendPort --reload"
   }
 
   $venvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"
   if (Test-Path $venvPython) {
-    return ".\.venv\Scripts\python.exe -m uvicorn src.server:app --host 127.0.0.1 --port 8000 --reload"
+    return "`$env:APP_BASE_URL='$AppBaseUrl'; `$env:HIDE_200_ACCESS_LOG='$Hide200AccessLog'; .\.venv\Scripts\python.exe -m uvicorn src.server:app --host $BackendHost --port $BackendPort --reload"
   }
 
-  return "python -m uvicorn src.server:app --host 127.0.0.1 --port 8000 --reload"
+  return "`$env:APP_BASE_URL='$AppBaseUrl'; `$env:HIDE_200_ACCESS_LOG='$Hide200AccessLog'; python -m uvicorn src.server:app --host $BackendHost --port $BackendPort --reload"
 }
 
 function Get-FrontendLaunchCommand {
   $pnpm = Get-Command pnpm -ErrorAction SilentlyContinue
   $pnpmLock = Join-Path $FrontendDir "pnpm-lock.yaml"
   if ($pnpm -and (Test-Path $pnpmLock)) {
-    return "pnpm run dev:h5"
+    return "`$env:TARO_APP_API_BASE_URL='$TaroAppApiBaseUrl'; pnpm run dev:h5 -- --host 0.0.0.0"
   }
 
-  return "npm run dev:h5"
+  return "`$env:TARO_APP_API_BASE_URL='$TaroAppApiBaseUrl'; npm run dev:h5 -- --host 0.0.0.0"
 }
 
 function Start-One {
@@ -146,6 +166,9 @@ switch ($Command) {
   }
   "stop" {
     Stop-One -Name "frontend-mobile" -PidFile $FrontendPidFile
+    foreach ($port in $FrontendPorts) {
+      Stop-ByPort -Port $port
+    }
     Stop-One -Name "backend" -PidFile $BackendPidFile
     Stop-ByPort -Port $BackendPort
   }

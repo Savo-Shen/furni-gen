@@ -3,6 +3,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 
 set "ROOT_DIR=%~dp0"
 if "%ROOT_DIR:~-1%"=="\" set "ROOT_DIR=%ROOT_DIR:~0,-1%"
+set "NETWORK_ENV_FILE=%ROOT_DIR%\.network.env"
 
 set "RUN_DIR=%ROOT_DIR%\.run"
 set "BACKEND_DIR=%ROOT_DIR%\backend"
@@ -12,7 +13,28 @@ set "BACKEND_PID_FILE=%RUN_DIR%\backend.pid"
 set "FRONTEND_PID_FILE=%RUN_DIR%\frontend.pid"
 set "BACKEND_LOG_FILE=%RUN_DIR%\backend.log"
 set "FRONTEND_LOG_FILE=%RUN_DIR%\frontend.log"
+set "LAN_HOST=127.0.0.1"
 set "BACKEND_PORT=8000"
+set "BACKEND_HOST=0.0.0.0"
+set "HIDE_200_ACCESS_LOG=true"
+if exist "%NETWORK_ENV_FILE%" (
+  for /f "usebackq tokens=1,* delims==" %%A in (`findstr /R /V "^[ ]*# ^[ ]*$" "%NETWORK_ENV_FILE%"`) do (
+    set "K=%%~A"
+    set "V=%%~B"
+    if /I "!K!"=="LAN_HOST" set "LAN_HOST=!V!"
+    if /I "!K!"=="BACKEND_PORT" set "BACKEND_PORT=!V!"
+    if /I "!K!"=="BACKEND_HOST" set "BACKEND_HOST=!V!"
+    if /I "!K!"=="HIDE_200_ACCESS_LOG" set "HIDE_200_ACCESS_LOG=!V!"
+    if /I "!K!"=="APP_BASE_URL" set "APP_BASE_URL=!V!"
+    if /I "!K!"=="TARO_APP_API_BASE_URL" set "TARO_APP_API_BASE_URL=!V!"
+  )
+)
+if "%APP_BASE_URL%"=="" set "APP_BASE_URL=http://%LAN_HOST%:%BACKEND_PORT%/"
+if "%TARO_APP_API_BASE_URL%"=="" set "TARO_APP_API_BASE_URL=http://%LAN_HOST%:%BACKEND_PORT%"
+set "FRONTEND_PORT_1=10086"
+set "FRONTEND_PORT_2=10087"
+set "FRONTEND_PORT_3=10088"
+set "FRONTEND_PORT_4=10089"
 
 if not exist "%RUN_DIR%" mkdir "%RUN_DIR%"
 
@@ -44,25 +66,25 @@ exit /b 1
 :get_backend_launch
 where uv >nul 2>nul
 if not errorlevel 1 (
-  set "BACKEND_LAUNCH=uv run uvicorn src.server:app --host 127.0.0.1 --port 8000 --reload"
+  set "BACKEND_LAUNCH=set APP_BASE_URL=%APP_BASE_URL% ^&^& set HIDE_200_ACCESS_LOG=%HIDE_200_ACCESS_LOG% ^&^& uv run uvicorn src.server:app --host %BACKEND_HOST% --port %BACKEND_PORT% --reload"
   goto :eof
 )
 if exist "%BACKEND_DIR%\.venv\Scripts\python.exe" (
-  set "BACKEND_LAUNCH=.venv\Scripts\python.exe -m uvicorn src.server:app --host 127.0.0.1 --port 8000 --reload"
+  set "BACKEND_LAUNCH=set APP_BASE_URL=%APP_BASE_URL% ^&^& set HIDE_200_ACCESS_LOG=%HIDE_200_ACCESS_LOG% ^&^& .venv\Scripts\python.exe -m uvicorn src.server:app --host %BACKEND_HOST% --port %BACKEND_PORT% --reload"
   goto :eof
 )
-set "BACKEND_LAUNCH=python -m uvicorn src.server:app --host 127.0.0.1 --port 8000 --reload"
+set "BACKEND_LAUNCH=set APP_BASE_URL=%APP_BASE_URL% ^&^& set HIDE_200_ACCESS_LOG=%HIDE_200_ACCESS_LOG% ^&^& python -m uvicorn src.server:app --host %BACKEND_HOST% --port %BACKEND_PORT% --reload"
 goto :eof
 
 :get_frontend_launch
 where pnpm >nul 2>nul
 if errorlevel 1 goto :fallback_npm
 if exist "%FRONTEND_DIR%\pnpm-lock.yaml" (
-  set "FRONTEND_LAUNCH=pnpm run dev:h5"
+  set "FRONTEND_LAUNCH=set TARO_APP_API_BASE_URL=%TARO_APP_API_BASE_URL% ^&^& pnpm run dev:h5 -- --host 0.0.0.0"
   goto :eof
 )
 :fallback_npm
-set "FRONTEND_LAUNCH=npm run dev:h5"
+set "FRONTEND_LAUNCH=set TARO_APP_API_BASE_URL=%TARO_APP_API_BASE_URL% ^&^& npm run dev:h5 -- --host 0.0.0.0"
 goto :eof
 
 :is_running
@@ -140,6 +162,10 @@ exit /b 0
 
 :do_stop
 call :stop_one frontend-mobile "%FRONTEND_PID_FILE%"
+call :stop_by_port %FRONTEND_PORT_1%
+call :stop_by_port %FRONTEND_PORT_2%
+call :stop_by_port %FRONTEND_PORT_3%
+call :stop_by_port %FRONTEND_PORT_4%
 call :stop_one backend "%BACKEND_PID_FILE%"
 call :stop_by_port %BACKEND_PORT%
 exit /b 0

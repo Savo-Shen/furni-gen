@@ -39,11 +39,14 @@ pnpm run dev:h5
 
 ## 5. 后端地址配置
 
-后端基地址在 `frontend-mobile/src/config.ts`：
+后端基地址使用环境变量 `TARO_APP_API_BASE_URL`：
 
-- 开发环境默认：`http://127.0.0.1:8000`
+- 开发环境文件：`frontend-mobile/.env.development`
+- 示例：`TARO_APP_API_BASE_URL="http://192.168.31.40:8000"`
 
-如果后端端口改了，需要同步修改这个文件。
+默认值仍可回退到 `http://127.0.0.1:8000`，但局域网联调建议显式配置为你的局域网 IP。
+
+推荐使用仓库根目录 `.network.env` 统一维护局域网 IP，根目录启动脚本会自动注入 `TARO_APP_API_BASE_URL`，换 Wi-Fi 只改一处。
 
 ## 6. 常用脚本
 
@@ -55,6 +58,7 @@ pnpm run dev:h5
 ## 7. 联调检查清单
 
 1. 后端 `http://127.0.0.1:8000/docs` 能访问
-2. 前端启动后页面可打开
-3. 页面请求 `api/design_options` 返回 200
-4. 生成接口报错时，优先查看后端日志
+2. 若使用局域网联调，后端 `http://<你的局域网IP>:8000/docs` 能访问
+3. 前端启动后页面可打开
+4. 页面请求 `api/design_options` 返回 200
+5. 生成接口报错时，优先查看后端日志

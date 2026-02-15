@@ -1,0 +1,42 @@
+.gen-mode-switch {
+  display: flex;
+  margin-bottom: 10px;
+}
+
+.gen-mode-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(50% - 4px);
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  font-size: 12px;
+  color: #b4bac3;
+  background: rgb(255 255 255 / 3%);
+}
+
+.gen-mode-chip + .gen-mode-chip {
+  margin-left: 8px;
+}
+
+.gen-mode-chip.active {
+  color: #16181b;
+  border: none;
+  background: linear-gradient(135deg, #d4af37, #f4e0af);
+}
+
+.gen-mode-tip {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #9ca3ad;
+}
+
+.env-mini .gen-mode-chip {
+  font-size: 14px;
+}
+
+.env-mini .gen-mode-tip {
+  font-size: 13px;
+}

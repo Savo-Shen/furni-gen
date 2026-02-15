@@ -1,160 +1,64 @@
-import { View, Text, Button, Image } from '@tarojs/components'
-import { useLoad } from '@tarojs/taro'
-import { useSelector, useDispatch } from 'react-redux'
-import type { RootState, AppDispatch } from '../../store'
-import { fetchDesignOptions, selectDesignOption } from '../../features/designOptionsSlice'
-import { fetchResources, selectImage } from '../../features/resourcesSlice'
-import { generateImage } from '../../features/generatedImageSlice'
+import { Text, View } from '@tarojs/components'
+import Taro, { useDidShow } from '@tarojs/taro'
+import { useDispatch, useSelector } from 'react-redux'
+import BottomNav from '@/components/bottom-nav'
+import { fetchHistory } from '@/features/historySlice'
+import { fetchResources } from '@/features/resourcesSlice'
+import type { AppDispatch, RootState } from '@/store'
 import './index.scss'
 
-// 辅助组件：显示加载/状态信息
-const StatusDisplay: React.FC<{ status: string; children?: React.ReactNode }> = ({ status, children }) => {
-  switch (status) {
-    case 'loading':
-      return <Text className='status-text loading'>加载中...</Text>;
-    case 'failed':
-      return <Text className='status-text error'>加载失败</Text>;
-    default:
-      return children || null;
-  }
-};
-
-export default function Index() {
+export default function HomePage() {
+  const envClass = process.env.TARO_ENV === 'h5' ? 'env-h5' : 'env-mini'
   const dispatch = useDispatch<AppDispatch>()
+  const selectedCount = useSelector((state: RootState) => state.resources.selectedImages.length)
+  const historyCount = useSelector((state: RootState) => state.history.items.length)
 
-  useLoad(() => {
-    console.log('Page loaded.')
-    dispatch(fetchDesignOptions())
+  useDidShow(() => {
     dispatch(fetchResources())
+    dispatch(fetchHistory())
   })
 
-  const { options, selectedOptions, status: designOptionsStatus } = useSelector((state: RootState) => state.designOptions)
-  const { categories, selectedImages, status: resourcesStatus } = useSelector((state: RootState) => state.resources)
-  const { imageUrl, usedTime, error, status: imageStatus } = useSelector((state: RootState) => state.generatedImage)
-
-  const handleGenerate = () => {
-    if (selectedImages.length === 0) {
-      alert('请至少选择一张参考图片')
-      return
-    }
-    if (!selectedOptions.style || !selectedOptions.lighting) {
-      alert('请完整选择设计偏好')
-      return
-    }
-    if (imageStatus === 'loading') {
-      alert('图片正在生成中，请稍候')
-      return
-    }
-    const selectedImagesIds = selectedImages.map(img => img.id);
-    dispatch(generateImage({ selectedImages: selectedImagesIds, selectedOptions: selectedOptions }))
-  }
-
   return (
-    <View className='index'>
-      <View className='header'>
-        <Text className='title'>Furni-Gen AI 家具设计</Text>
-        <Text className='subtitle'>轻松生成您的理想家具实景图</Text>
-      </View>
+    <View className={`home-page ${envClass}`}>
+      <View className={`phone-shell ${envClass}`}>
+        <View className='hero'>
+          <Text className='hero-kicker'>Premium Collective 2026</Text>
+          <Text className='hero-title'>LuxeBath AI</Text>
+          <Text className='hero-subtitle'>高端卫浴 · 智能生成 · 历史复刻</Text>
+        </View>
 
-      <View className='card-section'>
-        <Text className='section-title'>1. 选择设计偏好</Text>
-        <View className='content-box'>
-          <StatusDisplay status={designOptionsStatus}>
-            {designOptionsStatus === 'succeeded' && options && (
-              <View>
-                <Text className='item-label'>风格:</Text>
-                <View className='options-list'>
-                  {
-                  options.styles.map((style) => (
-                    <Text 
-                      className={`item-value ${selectedOptions.style === style ? 'selected' : ''}`} 
-                      key={style}
-                      onClick={() => {dispatch(selectDesignOption({ style, lighting: selectedOptions.lighting }))}}
-                    >
-                      {style}
-                    </Text>
-                  ))
-                  }
-                </View>                
-                <Text className='item-label'>光线:</Text>
-                <View className='options-list'>
-                  {
-                  options.lighting.map((lighting) => (
-                    <Text 
-                      className={`item-value ${selectedOptions.lighting === lighting ? 'selected' : ''}`} 
-                      key={lighting}
-                      onClick={() => {dispatch(selectDesignOption({ style: selectedOptions.style, lighting }))}}
-                    >
-                      {lighting}
-                    </Text>
-                  ))
-                  }
-                </View>   
-              </View>
-            )}
-          </StatusDisplay>
+        <View className='stat-row'>
+          <View className='stat-card'>
+            <Text className='stat-label'>已选家具</Text>
+            <Text className='stat-value'>{selectedCount}</Text>
+          </View>
+          <View className='stat-card'>
+            <Text className='stat-label'>历史方案</Text>
+            <Text className='stat-value'>{historyCount}</Text>
+          </View>
+        </View>
+
+        <View className='menu-list'>
+          <View className='menu-card' onClick={() => Taro.redirectTo({ url: '/pages/generate/index' })}>
+            <Text className='menu-title'>开始生成设计</Text>
+            <Text className='menu-desc'>选择风格和光线，一键生成新方案</Text>
+          </View>
+          <View className='menu-card' onClick={() => Taro.redirectTo({ url: '/pages/resources/index' })}>
+            <Text className='menu-title'>Imgs 家具管理</Text>
+            <Text className='menu-desc'>管理并选择要用于生成的家具素材</Text>
+          </View>
+          <View className='menu-card' onClick={() => Taro.redirectTo({ url: '/pages/history/index' })}>
+            <Text className='menu-title'>历史方案库</Text>
+            <Text className='menu-desc'>查看历史生成记录并挑选复刻基准图</Text>
+          </View>
+          <View className='menu-card' onClick={() => Taro.redirectTo({ url: '/pages/profile/index' })}>
+            <Text className='menu-title'>个人中心</Text>
+            <Text className='menu-desc'>查看使用统计与后续版本能力入口</Text>
+          </View>
         </View>
       </View>
 
-      {/* 第二步：上传参考资源 */}
-      <View className='card-section'>
-        <Text className='section-title'>2. 上传参考资源</Text>
-        <View className='content-box'>
-          <StatusDisplay status={resourcesStatus}>
-            {resourcesStatus === 'succeeded' && (
-              <View>
-
-                {categories.map(cat => (
-                  <View key={cat.id} className='category-section'>
-                    <Text className='item-label'>{cat.name}:</Text>
-                    <View className='furniture-grid'>
-                      {cat.furnitures.length > 0 ? (
-                        cat.furnitures.map(furniture => (
-                          <View 
-                            key={furniture.id} 
-                            className={`furniture-card ${selectedImages.some(img => img.id === furniture.id) ? 'selected' : ''}`} 
-                            onClick={() => {dispatch(selectImage({ imageId: furniture.id }))}}
-                          >
-                            <Image src={furniture.image} className='furniture-img' />
-                          </View>
-                        ))
-                      ) : (
-                        <Text className='empty-text'>该分类暂无产品</Text>
-                      )}
-                    </View>
-                  </View>
-                ))}
-              </View>
-            )}
-          </StatusDisplay>
-        </View>
-      </View>
-
-      {/* 第三步：生成图片 */}
-      <View className='generate-section'>
-        <Button
-          className='action-button primary-button'
-          onClick={handleGenerate}
-        >
-          {imageStatus === 'loading' ? '正在生成...' : '开始生成图片'}
-        </Button>
-      </View>
-
-      {/* 生成结果展示 */}
-      <View className='card-section image-result-section'>
-        <Text className='section-title'>生成结果</Text>
-        <Text className='used-time-text'>{usedTime ? `生成耗时: ${usedTime.toFixed(2)}s` : ''}</Text>
-        <View className='content-box image-display-box'>
-          <StatusDisplay status={imageStatus} />
-          {imageStatus === 'succeeded' && imageUrl ? (
-            <Image src={imageUrl} mode='aspectFit' className='generated-image' />
-          ) : imageStatus === 'failed' ? (
-            <Text className='error-message'>图片生成失败，错误信息: {error}</Text>
-          ) : (
-            <Text className='placeholder-text'>等待生成结果</Text>
-          )}
-        </View>
-      </View>
+      <BottomNav current='home' />
     </View>
   )
 }

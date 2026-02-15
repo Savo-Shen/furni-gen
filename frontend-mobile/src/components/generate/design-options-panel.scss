@@ -1,0 +1,49 @@
+.design-panel {
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  background: rgb(255 255 255 / 4%);
+  margin-bottom: 10px;
+}
+
+.design-title {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #d4af37;
+}
+
+.light-title {
+  margin-top: 12px;
+}
+
+.design-chip-wrap {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.design-chip {
+  padding: 8px 10px;
+  font-size: 12px;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  color: #9fa4ad;
+  background: rgb(255 255 255 / 2%);
+}
+
+.design-chip.active {
+  color: #d4af37;
+  border-color: rgb(212 175 55 / 55%);
+  background: rgb(212 175 55 / 9%);
+}
+
+.env-mini .design-title {
+  font-size: 14px;
+}
+
+.env-mini .design-chip {
+  font-size: 14px;
+}
