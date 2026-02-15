@@ -2,8 +2,8 @@ import { View, Text, Button, Image } from '@tarojs/components'
 import { useLoad } from '@tarojs/taro'
 import { useSelector, useDispatch } from 'react-redux'
 import type { RootState, AppDispatch } from '../../store'
-import { fetchDesignOptions } from '../../features/designOptionsSlice'
-import { fetchResources } from '../../features/resourcesSlice'
+import { fetchDesignOptions, selectDesignOption } from '../../features/designOptionsSlice'
+import { fetchResources, resetResources, selectImage } from '../../features/resourcesSlice'
 import { generateImage } from '../../features/generatedImageSlice'
 import './index.scss'
 
@@ -28,15 +28,25 @@ export default function Index() {
     dispatch(fetchResources())
   })
 
-  const { options, status: designOptionsStatus } = useSelector((state: RootState) => state.designOptions)
-  const { categories, status: resourcesStatus } = useSelector((state: RootState) => state.resources)
-  const { imageUrl, status: imageStatus } = useSelector((state: RootState) => state.generatedImage)
+  const { options, selectedOptions, status: designOptionsStatus } = useSelector((state: RootState) => state.designOptions)
+  const { categories, selectedImages, status: resourcesStatus } = useSelector((state: RootState) => state.resources)
+  const { imageUrl, usedTime, error, status: imageStatus } = useSelector((state: RootState) => state.generatedImage)
 
   const handleGenerate = () => {
-    // Mock data for now
-    const imagePaths: string[] = []
-    const configs = {}
-    dispatch(generateImage({ imagePaths, configs }))
+    if (selectedImages.length === 0) {
+      alert('请至少选择一张参考图片')
+      return
+    }
+    if (!selectedOptions.style || !selectedOptions.lighting) {
+      alert('请完整选择设计偏好')
+      return
+    }
+    if (imageStatus === 'loading') {
+      alert('图片正在生成中，请稍候')
+      return
+    }
+    const selectedImagesIds = selectedImages.map(img => img.id);
+    dispatch(generateImage({ selectedImages: selectedImagesIds, selectedOptions: selectedOptions }))
   }
 
   return (
@@ -53,9 +63,33 @@ export default function Index() {
             {designOptionsStatus === 'succeeded' && options && (
               <View>
                 <Text className='item-label'>风格:</Text>
-                <Text className='item-value'>{options.styles?.join(', ') || '暂无数据'}</Text>
+                <View className='options-list'>
+                  {
+                  options.styles.map((style) => (
+                    <Text 
+                    className={`item-value ${selectedOptions.style === style ? 'selected' : ''}`} 
+                    key={style}
+                    onClick={() => {dispatch(selectDesignOption({ style, lighting: selectedOptions.lighting }))}}
+                    >
+                      {style}
+                    </Text>
+                  ))
+                  }
+                </View>                
                 <Text className='item-label'>材质:</Text>
-                <Text className='item-value'>{options.lighting?.join(', ') || '暂无数据'}</Text>
+                <View className='options-list'>
+                  {
+                  options.lighting.map((lighting) => (
+                    <Text 
+                    className={`item-value ${selectedOptions.lighting === lighting ? 'selected' : ''}`} 
+                    key={lighting}
+                    onClick={() => {dispatch(selectDesignOption({ style: selectedOptions.style, lighting }))}}
+                    >
+                      {lighting}
+                    </Text>
+                  ))
+                  }
+                </View>   
               </View>
             )}
           </StatusDisplay>
@@ -66,7 +100,6 @@ export default function Index() {
       <View className='card-section'>
         <Text className='section-title'>2. 上传参考资源</Text>
         <View className='content-box'>
-          
           <StatusDisplay status={resourcesStatus}>
             {resourcesStatus === 'succeeded' && (
               <View>
@@ -74,13 +107,14 @@ export default function Index() {
                 {categories.map(cat => (
                   <View key={cat.id} className='category-section'>
                     <Text className='item-label'>{cat.name}:</Text>
-                    
-                    <View className='product-grid'>
-                      {cat.products.length > 0 ? (
-                        cat.products.map(product => (
-                          <View key={product.id} className='product-card'>
-                            <Image src={product.image} className='product-img' />
-                            <Text className='product-name'>{product.name}</Text>
+                    <View className='furniture-grid'>
+                      {cat.furnitures.length > 0 ? (
+                        cat.furnitures.map(furniture => (
+                          <View 
+                          key={furniture.id} 
+                          className={`furniture-card ${selectedImages.some(img => img.id === furniture.id) ? 'selected' : ''}`} 
+                          onClick={() => {dispatch(selectImage({ imageId: furniture.id }))}}>
+                            <Image src={furniture.image} className='furniture-img' />
                           </View>
                         ))
                       ) : (
@@ -100,7 +134,6 @@ export default function Index() {
         <Button
           className='action-button primary-button'
           onClick={handleGenerate}
-          disabled={imageStatus === 'loading'}
         >
           {imageStatus === 'loading' ? '正在生成...' : '开始生成图片'}
         </Button>
@@ -109,12 +142,13 @@ export default function Index() {
       {/* 生成结果展示 */}
       <View className='card-section image-result-section'>
         <Text className='section-title'>生成结果</Text>
+        <Text className='used-time-text'>{usedTime ? `生成耗时: ${usedTime.toFixed(2)}s` : ''}</Text>
         <View className='content-box image-display-box'>
           <StatusDisplay status={imageStatus} />
           {imageStatus === 'succeeded' && imageUrl ? (
             <Image src={imageUrl} mode='aspectFit' className='generated-image' />
           ) : imageStatus === 'failed' ? (
-            <Text className='error-message'>图片生成失败，请重试。</Text>
+            <Text className='error-message'>图片生成失败，错误信息: {error}</Text>
           ) : (
             <Text className='placeholder-text'>等待生成结果</Text>
           )}

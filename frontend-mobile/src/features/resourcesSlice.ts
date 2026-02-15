@@ -2,10 +2,10 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
 import { getResources } from '@/api'
 import { BASE_URL } from '@/config';
 
-export interface Product {
+export interface Furniture {
   id: string;
   name: string;
-  categoryId: string;
+  furnitureID: string;
   description: string;
   image: string;
 }
@@ -13,17 +13,19 @@ export interface Product {
 export interface Category {
   id: string;
   name: string;
-  products: Product[];
+  furnitures: Furniture[];
 }
 
 interface ResourcesState {
   categories: Category[]; 
+  selectedImages: Furniture[];
   status: 'idle' | 'loading' | 'succeeded' | 'failed';
   error: string | null | undefined;
 }
 
 const initialState: ResourcesState = {
   categories: [],
+  selectedImages: [],
   status: 'idle',
   error: null,
 }
@@ -42,7 +44,25 @@ export const resourcesSlice = createSlice({
   reducers: {
     resetResources: (state) => {
       state.categories = [];
+      state.selectedImages = [];
       state.status = 'idle';
+    },
+    selectImage: (state, action) => {
+      const { imageId } = action.payload;
+      
+      state.categories.forEach(category => {
+        category.furnitures.forEach(furniture => {
+          if (furniture.id === imageId) {
+            const index = state.selectedImages.findIndex(img => img.id === imageId);
+            if (index >= 0) {
+              // 删除从index开始的1个元素，即删除选中的图片
+              state.selectedImages.splice(index, 1);
+            } else {
+              state.selectedImages.push(furniture);
+            }
+          }
+        });
+      });
     }
   },
   extraReducers: (builder) => {
@@ -52,9 +72,9 @@ export const resourcesSlice = createSlice({
       })
       .addCase(fetchResources.fulfilled, (state, action) => {
         state.status = 'succeeded'
-        action.payload.forEach(products => {
-          products.products.forEach(product => {
-            product.image = BASE_URL + product.image;
+        action.payload.forEach(categorys => {
+          categorys.furnitures.forEach(furniture => {
+            furniture.image = BASE_URL + furniture.image;
           });
         });
         state.categories = action.payload
@@ -66,5 +86,5 @@ export const resourcesSlice = createSlice({
   },
 })
 
-export const { resetResources } = resourcesSlice.actions;
+export const { resetResources, selectImage } = resourcesSlice.actions;
 export default resourcesSlice.reducer

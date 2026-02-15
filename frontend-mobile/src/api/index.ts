@@ -22,13 +22,13 @@ export const getHistory = async () => {
   return response.data
 }
 
-export const generateLivePhoto = async (imagePaths: string[], configs: any) => {
+export const generateLivePhoto = async (selectedImages: string[], selectedOptions: any) => {
   const response = await Taro.request({
     url: `${BASE_URL}/api/generate/live_photo`,
     method: 'POST',
     data: {
-      imagePaths,
-      configs,
+      selectedImages,
+      selectedOptions,
     },
     header: {
       'Content-Type': 'application/json',
