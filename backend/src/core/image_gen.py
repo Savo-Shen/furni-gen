@@ -19,14 +19,14 @@ class ImageGenerator:
 
         prompt = f"根据现有家具图片，生成一个{configs["style"]}的浴室布局设计效果图，光线以{configs["lighting"]}为主"
 
-        image = self.gemini_client.generate_photo(
+        image, usedTime = self.gemini_client.generate_photo(
             image_paths=imagePaths,
             prompt=prompt,
             aspect_ratio=self.aspect_ratio,
             resolution=self.resolution
         )
 
-        return self.save_image(image)
+        return self.save_image(image), usedTime
     
     def edit_live_photo(self, imagePaths, configs=None):
         
@@ -37,14 +37,14 @@ class ImageGenerator:
 
         prompt = f"根据现有的实景图，将其中的部分家具修改为图片提供的家具，其他所有细节保持不变。"
 
-        image = self.gemini_client.generate_photo(
+        image, usedTime = self.gemini_client.generate_photo(
             image_paths=imagePaths,
             prompt=prompt,
             aspect_ratio=self.aspect_ratio,
             resolution=self.resolution
         )
 
-        return self.save_image(image)
+        return self.save_image(image), usedTime
 
     def save_image(self, image):
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
